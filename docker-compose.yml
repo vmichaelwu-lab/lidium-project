@@ -1,0 +1,61 @@
+services:
+  # MySQL Database Service
+  mysql:
+    image: mysql:8.0
+    container_name: lidium_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: Lidium
+      MYSQL_USER: lidium_user
+      MYSQL_PASSWORD: lidium_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./sql/aio/lidium.sql:/docker-entrypoint-initdb.d/01-lidium.sql:ro
+      - ./init-complete.sql:/docker-entrypoint-initdb.d/99-init-complete.sql:ro
+    networks:
+      - lidium_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      timeout: 30s
+      retries: 10
+      interval: 10s
+      start_period: 30s
+
+  # Lidium Server Service
+  lidium_server:
+    build: .
+    container_name: lidium_server
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8484:8484"  # Login server
+      - "7575:7575"  # Channel server
+      - "8585:8585"  # World server
+    volumes:
+      - ./db.docker.properties:/app/db.docker.properties:ro
+      - ./channel.properties:/app/channel.properties:ro
+      - ./worldGMS.properties:/app/worldGMS.properties:ro
+      - ./recvopsGMS.properties:/app/recvopsGMS.properties:ro
+      - ./sendopsGMS.properties:/app/sendopsGMS.properties:ro
+      - ./logging.properties:/app/logging.properties:ro
+      - ./scripts:/app/scripts:ro
+    networks:
+      - lidium_network
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=Lidium
+      - DB_USER=root
+      - DB_PASSWORD=rootpassword
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+
+networks:
+  lidium_network:
+    driver: bridge
+
