@@ -17,8 +17,40 @@ COPY . .
 # Create the dist directory and copy lidium.jar to match the launch.bat expectation
 RUN mkdir -p dist && cp lib/lidium.jar dist/lidium.jar
 
-# Set environment variables
-ENV JAVA_OPTS="-server -Dnet.sf.odinms.wzpath=wz/ -XX:-UseContainerSupport -XX:+IgnoreUnrecognizedVMOptions -Djdk.attach.allowAttachSelf=false -Dcom.sun.management.jmxremote=false"
+# Create logs directory for GC logs and heap dumps
+RUN mkdir -p /app/logs
+
+# Set optimized JVM environment variables for MapleStory server performance
+ENV JAVA_OPTS="-server \
+    -Xms2g -Xmx4g \
+    -XX:+UseG1GC \
+    -XX:MaxGCPauseMillis=100 \
+    -XX:+UseStringDeduplication \
+    -XX:+OptimizeStringConcat \
+    -XX:+UseCompressedOops \
+    -XX:+UseCompressedClassPointers \
+    -XX:+UnlockExperimentalVMOptions \
+    -XX:+UseCGroupMemoryLimitForHeap \
+    -XX:NewRatio=2 \
+    -XX:SurvivorRatio=8 \
+    -XX:+DisableExplicitGC \
+    -XX:+ParallelRefProcEnabled \
+    -XX:+UseStringCache \
+    -XX:StringTableSize=1000003 \
+    -Dnet.sf.odinms.wzpath=wz/ \
+    -Djava.awt.headless=true \
+    -Dfile.encoding=UTF-8 \
+    -Djava.net.preferIPv4Stack=true \
+    -Djava.security.egd=file:/dev/./urandom \
+    -XX:+HeapDumpOnOutOfMemoryError \
+    -XX:HeapDumpPath=/app/logs/ \
+    -XX:+PrintGCDetails \
+    -XX:+PrintGCTimeStamps \
+    -XX:+PrintGCApplicationStoppedTime \
+    -Xloggc:/app/logs/gc.log \
+    -XX:+UseGCLogFileRotation \
+    -XX:NumberOfGCLogFiles=5 \
+    -XX:GCLogFileSize=10M"
 
 # Expose the default MapleStory server ports
 # 8484 - Login server
